@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FEC Lab — Forward Error Correction Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">FEC Lab <span class="text-sky-400">Simulator</span></h1>
+        <p class="text-sm text-slate-400">Interactive Channel Coding Workbench — BPSK, AWGN & Burst Error Analysis</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300">Hamming (7,4)</span>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-emerald-400">Conv R=1/2 Viterbi</span>
+        <span class="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-sky-400">RS(32)</span>
+      </div>
+    </header>
+
+    <!-- Controls Panel -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-900/70 border border-slate-800 rounded-xl p-5">
+      <div class="md:col-span-3">
+        <label for="msgInput" class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1.5">Input Message</label>
+        <input id="msgInput" type="text"
+          value="Information Theory & Coding: Reed-Solomon crushes burst errors!"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="text-slate-400 uppercase tracking-wider font-medium">Channel SNR (Eb/N0)</span>
+          <span id="snrVal" class="text-sky-400 font-semibold">4.0 dB</span>
+        </div>
+        <input id="snrSlider" type="range" min="0" max="10" step="0.5" value="4" class="w-full accent-sky-500" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-xs mb-1.5">
+          <span class="text-slate-400 uppercase tracking-wider font-medium">Burst Error Length</span>
+          <span id="burstVal" class="text-amber-400 font-semibold">0 bits</span>
+        </div>
+        <input id="burstSlider" type="range" min="0" max="64" step="8" value="0" class="w-full accent-amber-500" />
+      </div>
+
+      <div class="flex items-end gap-2">
+        <button id="runBtn" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm py-2 px-4 rounded-lg transition">
+          Re-simulate Noise
+        </button>
+      </div>
+    </section>
+
+    <!-- Decoded Text Comparison Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="cardsGrid">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-semibold text-red-400 uppercase">Uncoded (R = 1.0)</span>
+          <span id="errUnc" class="text-xs font-mono px-2 py-0.5 rounded bg-red-500/10 text-red-400">0 err</span>
+        </div>
+        <p id="outUnc" class="text-xs font-mono text-slate-200 break-words leading-relaxed min-h-[3.5rem]"></p>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-semibold text-amber-400 uppercase">Hamming (7,4)</span>
+          <span id="errHam" class="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400">0 err</span>
+        </div>
+        <p id="outHam" class="text-xs font-mono text-slate-200 break-words leading-relaxed min-h-[3.5rem]"></p>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-semibold text-emerald-400 uppercase">Conv + Viterbi</span>
+          <span id="errConv" class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">0 err</span>
+        </div>
+        <p id="outConv" class="text-xs font-mono text-slate-200 break-words leading-relaxed min-h-[3.5rem]"></p>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-semibold text-sky-400 uppercase">Reed-Solomon (32)</span>
+          <span id="errRS" class="text-xs font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-400">0 err</span>
+        </div>
+        <p id="outRS" class="text-xs font-mono text-slate-200 break-words leading-relaxed min-h-[3.5rem]"></p>
+      </div>
+    </section>
+
+    <!-- Waterfall Chart -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">BER vs. Eb/N0 Waterfall Curve (AWGN Channel)</h2>
+          <p class="text-xs text-slate-400">Log-scale Bit Error Rate — hover points to inspect exact values</p>
+        </div>
+        <button id="sweepBtn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 transition">
+          Re-run BER Sweep
+        </button>
+      </div>
+      <div id="berChart" class="w-full h-[380px]"></div>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
